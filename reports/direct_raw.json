@@ -1,0 +1,89 @@
+{
+  "retailx-db-check": {
+    "run": "jr_ecd86d38db7841217731c6b5d6efad78052a70f388ccb70f2640a0fa8382c45d",
+    "state": "SUCCEEDED",
+    "started": "2026-12-24T02:24:12.270000+05:30",
+    "checks": [
+      "RetailX raw rows preserved: 384170",
+      "RetailX schema commit: 25 tables in five schemas",
+      "RetailX JDBC verified: TLSv1.3 direct raw, incomplete batch, classification, replay and rollback passed"
+    ]
+  },
+  "retailx-validate": {
+    "run": "jr_3ea4346066be00fb032fb51c245a7a1b6f978e5aa75777544551377484120120",
+    "state": "SUCCEEDED",
+    "started": "2026-12-24T02:25:34.992000+05:30"
+  },
+  "before": {
+    "net": "2141368745.58",
+    "raw": 10,
+    "files": [
+      {
+        "key": "raw/incremental/date=2026-12-24/sales.csv",
+        "rows": 10,
+        "source": "sales",
+        "accepted": 4,
+        "rejected": 4,
+        "duplicates": 2
+      }
+    ],
+    "sales": 299060,
+    "replay": false,
+    "attempt": "9b827661-e0a5-4e20-9fb2-a6ef0a4e2e71",
+    "reasons": {
+      "INVALID_NET": 2,
+      "INVALID_GROSS": 1,
+      "EXACT_DUPLICATE": 1,
+      "UNKNOWN_PRODUCT": 1,
+      "INVALID_DISCOUNT": 1,
+      "INVALID_QUANTITY": 1,
+      "INVALID_TIMESTAMP": 1,
+      "PREVIOUSLY_LOADED_KEY": 1
+    },
+    "unique_sales": 299060,
+    "delta_outcomes": null,
+    "unknown_customers": 250,
+    "rows": 10,
+    "accepted": 4,
+    "rejected": 4,
+    "duplicates": 2,
+    "batch_key": "workflow/runs/2026-12-24-76e0c798f9c3d908.json",
+    "batch_version": "c2dadb8aaf5898b5f7655d253721c659fedfbdbbebcf053821cabd8aa2db5f33"
+  },
+  "after": {
+    "net": "2141368745.58",
+    "raw": 10,
+    "files": [
+      {
+        "key": "raw/incremental/date=2026-12-24/sales.csv",
+        "rows": 10,
+        "source": "sales",
+        "accepted": 4,
+        "rejected": 4,
+        "duplicates": 2
+      }
+    ],
+    "sales": 299060,
+    "replay": true,
+    "attempt": "b4df1e37-4092-46df-8d9a-454b23266f08",
+    "reasons": {
+      "INVALID_NET": 2,
+      "INVALID_GROSS": 1,
+      "EXACT_DUPLICATE": 1,
+      "UNKNOWN_PRODUCT": 1,
+      "INVALID_DISCOUNT": 1,
+      "INVALID_QUANTITY": 1,
+      "INVALID_TIMESTAMP": 1,
+      "PREVIOUSLY_LOADED_KEY": 1
+    },
+    "unique_sales": 299060,
+    "delta_outcomes": null,
+    "unknown_customers": 250,
+    "rows": 10,
+    "accepted": 4,
+    "rejected": 4,
+    "duplicates": 2,
+    "batch_key": "workflow/runs/2026-12-24-76e0c798f9c3d908.json",
+    "batch_version": "c2dadb8aaf5898b5f7655d253721c659fedfbdbbebcf053821cabd8aa2db5f33"
+  }
+}

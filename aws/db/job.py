@@ -44,6 +44,13 @@ def scalar(stmt, sql):
     return result.getString(1)
 
 
+def probe(db, stmt):
+    point = db.setSavepoint()
+    stmt.execute(read('raw_probe.sql').decode())
+    db.rollback(point)
+    db.releaseSavepoint(point)
+
+
 loader = credentials(args.loader)
 if args.admin:
     db = connect(credentials(args.admin))
@@ -58,7 +65,14 @@ if args.admin:
                 EXECUTE format('CREATE ROLE retailx_loader LOGIN PASSWORD %L',
                                current_setting('retailx.initial_password'));
                 END $$""")
+        stmt.execute("SET LOCAL lock_timeout='10s'")
         stmt.execute(read('schema.sql').decode())
+        raw_count = scalar(stmt,'SELECT count(*) FROM raw.record')
+        probe(db, stmt)
+        stmt.execute(read('retire_incoming.sql').decode())
+        if scalar(stmt,'SELECT count(*) FROM raw.record') != raw_count:
+            raise ValueError('Migration changed raw count')
+        print('RetailX raw rows preserved:',raw_count)
         schemas = "('raw','audit','stage','quality','dw')"
         if scalar(stmt, 'SELECT count(*) FROM pg_namespace WHERE nspname IN '+schemas) != '5':
             raise ValueError('Missing schemas')
@@ -82,16 +96,12 @@ try:
     tls = scalar(stmt, 'SELECT version FROM pg_stat_ssl WHERE pid=pg_backend_pid() AND ssl')
     if scalar(stmt,"SELECT current_user") != 'retailx_loader' or not tls:
         raise ValueError('Unexpected identity or transport')
-    if scalar(stmt,"SELECT has_schema_privilege('raw','USAGE') OR has_table_privilege('stage.incoming','DELETE')") != 'f':
+    if scalar(stmt,"SELECT to_regclass('stage.incoming') IS NULL") != 't':
+        raise ValueError('Incoming table still present')
+    if scalar(stmt,"SELECT has_schema_privilege('raw','USAGE')") != 'f':
         raise ValueError('Loader permissions too broad')
-    attempt = str(uuid.uuid4())
-    stmt.executeUpdate(f"INSERT INTO stage.incoming VALUES ('{attempt}','probe','probe',1,'test')")
-    query = f"SELECT count(*) FROM stage.incoming WHERE attempt_id='{attempt}'"
-    if scalar(stmt,query) != '1':
-        raise ValueError('Probe failed')
+    probe(db, stmt)
     db.rollback()
-    if scalar(stmt,query) != '0':
-        raise ValueError('Probe rollback failed')
-    print('RetailX JDBC verified:',tls,'loader insert, read, rollback and privilege checks passed')
+    print('RetailX JDBC verified:',tls,'direct raw, incomplete batch, classification, replay and rollback passed')
 finally:
     db.close()

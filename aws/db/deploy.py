@@ -75,7 +75,9 @@ if b'BEGIN CERTIFICATE' not in pem:
 migration = b'\n'.join((folder/f).read_bytes() for f in
                          ('schema.sql','validation.sql','warehouse.sql','export_access.sql'))
 for key, body in [('ca.pem',pem),('job.py',(folder/'job.py').read_bytes()),
-                  ('schema.sql',migration)]:
+                  ('schema.sql',migration),
+                  ('raw_probe.sql',(folder/'raw_probe.sql').read_bytes()),
+                  ('retire_incoming.sql',(folder/'retire_incoming.sql').read_bytes())]:
     s3.put_object(Bucket=bucket,Key='scripts/db/'+key,Body=body)
 config = dict(Role=arn,GlueVersion='5.0',WorkerType='G.1X',NumberOfWorkers=2,Timeout=8,MaxRetries=0,
               Connections=dict(Connections=[name]), ExecutionProperty=dict(MaxConcurrentRuns=1),

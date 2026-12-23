@@ -20,7 +20,7 @@ Manual Start {"delivery": "YYYY-MM-DD"}
   → DiscoverFiles (Lambda: retailx-control — lists S3 folder, requires sales.csv, pins VersionIds, ignores 0-byte console markers, acquires lease)
   → ActivityPresent? (Choice)
        ├─ Yes → FlattenActivity (Glue PySpark: retailx-customer-activity-transform) → IncrementalLoad
-       └─ No  → IncrementalLoad (Glue JDBC: retailx-validate — CSV contract check + COPY + PL/pgSQL deltas & validation)
+       └─ No  → IncrementalLoad (Glue JDBC: retailx-validate — CSV contract check + direct raw writes + PL/pgSQL validation)
   → Warehouse (Glue: retailx-warehouse — SCD1 + SCD2 refresh & exact revenue reconciliation)
   → Export (Glue: retailx-export — full curated Parquet snapshot to curated/snapshot=<id>/)
   → VerifyAndPublish (Lambda: retailx-control — updates retailx_curated, 1-row Athena control check, rollback on failure, prunes old S3 snapshot)
@@ -42,13 +42,21 @@ Manual Start {"delivery": "YYYY-MM-DD"}
 
 Unexpected filenames fail immediately at `DiscoverFiles`. Wrong CSV headers fail at `IncrementalLoad` before any PostgreSQL writes.
 
+## Direct raw ingestion
+
+The loader checks source contracts and prepares row counts and SHA-256 hashes. After recording the attempt, it calls `stage.prepare_raw` to register file metadata under the ingestion lock. PostgreSQL returns IDs only for files without completed reconciliation. The loader sends those rows in chunks of up to 2,000 to `stage.append_raw`, which inserts directly into `raw.record`. The loader has no general raw write grant.
+
+The original source line remains in `payload`. New rows also store `parsed_fields` as JSONB so validation can read the exact decoded CSV fields or flattened activity values. This increases raw storage. Historical rows retain their original payloads with null parsed fields. Replays reuse their outcomes. Temporary SQL tables hold registration metadata and validation results.
+
+`stage.load_batch` checks row coverage, applies the typed staging rules and reconciles the delivery. Registration, raw inserts and classification commit together. On error, Glue rolls back the transaction and records the failed attempt separately.
+
 ## PostgreSQL Data Model
 
 | Schema | Tables / purpose |
 |---|---|
 | `audit` | `batch`, `file`, `attempt`, `reconciliation`, `delta_outcome` (tracks SCD1 `updated`/`unchanged` rows), `warehouse_run`, `outcomes` view |
 | `raw` | Append-only `record` payloads keyed by `(file_id, source_row)` |
-| `stage` | Typed `sales`, `customers`, `products`, `suppliers`, `stores`, `inventory_movements`, `customer_activity` + transient `incoming` |
+| `stage` | Typed `sales`, `customers`, `products`, `suppliers`, `stores`, `inventory_movements`, `customer_activity` |
 | `quality` | `exception` — rejected and duplicate rows with reason codes and source lineage |
 | `dw` | `dim_date`, `dim_customer`, `dim_product` (SCD2), `dim_store`, `dim_supplier`, `dim_channel`, `dim_payment` |
 | `dw` | `fact_sales`, `fact_inventory_movement`, `fact_activity` |

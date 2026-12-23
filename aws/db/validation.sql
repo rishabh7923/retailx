@@ -1,4 +1,4 @@
--- One transaction covers COPY, classification, SCD1 master updates, SCD2 product deltas, and all writes.
+-- One transaction covers raw inserts, classification, SCD1 master updates, SCD2 product deltas, and all writes.
 CREATE UNIQUE INDEX IF NOT EXISTS sale_key ON stage.sales(transaction_id);
 CREATE UNIQUE INDEX IF NOT EXISTS event_key ON stage.customer_activity(event_id);
 CREATE UNIQUE INDEX IF NOT EXISTS movement_key ON stage.inventory_movements(movement_id);
@@ -34,22 +34,19 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS
  WHERE attempt_id=a AND status='running'
 $$;
 
-CREATE OR REPLACE FUNCTION stage.load_batch(a uuid, manifest jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp
-SET timezone='Asia/Kolkata' AS $$
+-- Register files and hold the same transaction lock through classification.
+-- Only metadata lives in transaction-local tables. No row payload is staged here.
+CREATE OR REPLACE FUNCTION stage.prepare_raw(a uuid, manifest jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE
  b bigint;
- src text;
- tab text;
- replay boolean;
- summary jsonb;
 BEGIN
  PERFORM pg_advisory_xact_lock(704221);
  SELECT batch_id INTO STRICT b FROM audit.attempt WHERE attempt_id=a AND status='running' FOR UPDATE;
  CREATE TEMP TABLE delivery ON COMMIT DROP AS
  SELECT x.source,x.key,x.version,x.sha256,x.rows AS expected
  FROM jsonb_to_recordset(manifest->'files') x(source text,key text,version text,sha256 text,rows bigint);
- IF (SELECT coalesce(sum(expected),0) FROM delivery) IS DISTINCT FROM (manifest->>'rows')::bigint
+ IF NOT EXISTS (SELECT FROM delivery) OR (SELECT coalesce(sum(expected),0) FROM delivery) IS DISTINCT FROM (manifest->>'rows')::bigint
  OR EXISTS(SELECT 1 FROM delivery WHERE source NOT IN
  ('customers','stores','suppliers','products','products_update','sales','customer_activity','inventory_movements'))
  THEN RAISE EXCEPTION 'Bad delivery descriptor'; END IF;
@@ -57,7 +54,7 @@ BEGIN
  SELECT b,source,key,version,sha256,expected FROM delivery ORDER BY key
  ON CONFLICT (source_name,sha256) DO NOTHING;
  CREATE TEMP TABLE mapped ON COMMIT DROP AS
- SELECT d.*,f.file_id FROM delivery d JOIN audit.file f ON f.source_name=d.source AND f.sha256=d.sha256
+ SELECT a AS owner_attempt,d.*,f.file_id FROM delivery d JOIN audit.file f ON f.source_name=d.source AND f.sha256=d.sha256
  AND f.expected_rows=d.expected;
  IF (SELECT count(DISTINCT file_id) FROM mapped) <> (SELECT count(*) FROM delivery)
  THEN RAISE EXCEPTION 'Duplicate or inconsistent file in delivery'; END IF;
@@ -65,24 +62,55 @@ BEGIN
  CREATE TEMP TABLE fresh ON COMMIT DROP AS
  SELECT m.* FROM mapped m WHERE NOT EXISTS
  (SELECT FROM audit.reconciliation r WHERE r.file_id=m.file_id);
+ RETURN coalesce((SELECT jsonb_agg(jsonb_build_object('key',key,'version',version,'file_id',file_id))
+                  FROM fresh),'[]'::jsonb);
+END $$;
+
+-- Only permit inserts into fresh files registered in this transaction.
+CREATE OR REPLACE FUNCTION stage.append_raw(a uuid, fid bigint, first_row bigint, records jsonb)
+RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE
+ n bigint;
+BEGIN
+ IF first_row IS NULL OR first_row<1 OR NOT EXISTS (
+     SELECT FROM pg_temp.fresh WHERE file_id=fid AND owner_attempt=a
+       AND first_row+jsonb_array_length(records)-1<=expected)
+ THEN RAISE EXCEPTION 'Unregistered file or invalid row range'; END IF;
+ INSERT INTO raw.record(file_id,source_row,payload,parsed_fields)
+ SELECT fid,first_row+ord-1,item->>'line',item->'fields'
+ FROM jsonb_array_elements(records) WITH ORDINALITY AS r(item,ord)
+ WHERE jsonb_typeof(item->'fields')='object';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n IS DISTINCT FROM jsonb_array_length(records) THEN RAISE EXCEPTION 'Invalid raw row'; END IF;
+ RETURN n;
+END $$;
+
+CREATE OR REPLACE FUNCTION stage.load_batch(a uuid, manifest jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp
+SET timezone='Asia/Kolkata' AS $$
+DECLARE
+ src text;
+ tab text;
+ replay boolean;
+ summary jsonb;
+BEGIN
+ IF NOT EXISTS(SELECT FROM pg_temp.mapped WHERE owner_attempt=a)
+    OR NOT EXISTS(SELECT FROM audit.attempt WHERE attempt_id=a AND status='running')
+    OR (SELECT sum(expected) FROM pg_temp.mapped) IS DISTINCT FROM (manifest->>'rows')::bigint
+ THEN RAISE EXCEPTION 'Batch was not prepared for this attempt'; END IF;
  replay := NOT EXISTS(SELECT FROM fresh);
  IF NOT replay THEN
-   CREATE TEMP TABLE work ON COMMIT DROP AS
-   SELECT f.file_id,i.source_row,f.source,i.payload::jsonb AS doc
-   FROM stage.incoming i JOIN fresh f ON i.object_key=f.key AND i.object_version=f.version
-   WHERE i.attempt_id=a;
-   IF EXISTS(SELECT FROM fresh f LEFT JOIN work w USING(file_id) GROUP BY f.file_id,f.expected
-             HAVING count(w.source_row)<>f.expected OR coalesce(max(w.source_row),0)>f.expected)
+   IF EXISTS(SELECT FROM fresh f LEFT JOIN raw.record r USING(file_id)
+             GROUP BY f.file_id,f.expected HAVING count(r.source_row)<>f.expected
+             OR coalesce(max(r.source_row),0)>f.expected OR count(r.parsed_fields)<>f.expected)
    THEN RAISE EXCEPTION 'Missing or extra source rows'; END IF;
-   INSERT INTO raw.record(file_id,source_row,payload)
-   SELECT file_id,source_row,doc->>'line' FROM work ORDER BY file_id,source_row;
-   ANALYZE work;
    FOREACH src IN ARRAY ARRAY['suppliers','stores','customers','products','products_update',
                               'inventory_movements','customer_activity','sales'] LOOP
      tab := CASE WHEN src='products_update' THEN 'products' ELSE src END;
      CREATE TEMP TABLE candidates ON COMMIT DROP AS
      WITH fields AS (
-       SELECT file_id,source_row,doc->'fields' AS j FROM work WHERE source=src
+       SELECT r.file_id,r.source_row,r.parsed_fields AS j
+       FROM fresh f JOIN raw.record r USING(file_id) WHERE f.source=src
      ), parsed AS (
        SELECT *, nullif(trim(j->>CASE src WHEN 'sales' THEN 'transaction_id'
           WHEN 'customers' THEN 'customer_id' WHEN 'stores' THEN 'store_id'
@@ -239,7 +267,7 @@ BEGIN
      DROP TABLE ranked,candidates;
    END LOOP;
  END IF;
- DELETE FROM stage.incoming WHERE attempt_id=a;
+
  CREATE TEMP TABLE counted ON COMMIT DROP AS
  SELECT o.file_id,o.source_row,min(o.disposition) AS disposition,count(*) AS n
  FROM audit.outcomes o JOIN mapped m USING(file_id) GROUP BY o.file_id,o.source_row;
@@ -265,7 +293,10 @@ BEGIN
       (SELECT entity||':'||action AS k,count(*) n FROM audit.delta_outcome JOIN mapped USING(file_id)
        GROUP BY entity,action) d)
  ) INTO summary;
+ DROP TABLE counted,fresh,mapped,delivery;
  RETURN summary;
 END $$;
-REVOKE ALL ON FUNCTION stage.start_attempt(uuid,text,text,date),stage.fail_attempt(uuid),stage.load_batch(uuid,jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION stage.start_attempt(uuid,text,text,date),stage.fail_attempt(uuid),stage.load_batch(uuid,jsonb) TO retailx_loader;
+REVOKE ALL ON FUNCTION stage.start_attempt(uuid,text,text,date),stage.fail_attempt(uuid),
+ stage.prepare_raw(uuid,jsonb),stage.append_raw(uuid,bigint,bigint,jsonb),stage.load_batch(uuid,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION stage.start_attempt(uuid,text,text,date),stage.fail_attempt(uuid),
+ stage.prepare_raw(uuid,jsonb),stage.append_raw(uuid,bigint,bigint,jsonb),stage.load_batch(uuid,jsonb) TO retailx_loader;

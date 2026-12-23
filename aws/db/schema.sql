@@ -57,15 +57,8 @@ CREATE TABLE IF NOT EXISTS quality.exception (
     PRIMARY KEY (file_id, source_row),
     FOREIGN KEY (file_id, source_row) REFERENCES raw.record
 );
--- JDBC landing area. Only this table accepts direct writes from the Glue loader.
-CREATE TABLE IF NOT EXISTS stage.incoming (
-    attempt_id uuid NOT NULL,
-    object_key text NOT NULL,
-    object_version text NOT NULL,
-    source_row bigint CHECK (source_row > 0),
-    payload text NOT NULL,
-    PRIMARY KEY (attempt_id, object_key, object_version, source_row)
-);
+-- Existing payloads stay byte-for-byte unchanged. Only new records have parsed fields.
+ALTER TABLE raw.record ADD COLUMN IF NOT EXISTS parsed_fields jsonb;
 CREATE TABLE IF NOT EXISTS stage.sales (
     file_id bigint, source_row bigint, transaction_id text, transaction_ts timestamp,
     store_id text, customer_id text, product_id text, quantity integer,
@@ -116,4 +109,3 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE TEMPORARY ON DATABASE retailx FROM PUBLIC;
 GRANT CONNECT ON DATABASE retailx TO retailx_loader;
 GRANT USAGE ON SCHEMA stage TO retailx_loader;
-GRANT INSERT, SELECT ON stage.incoming TO retailx_loader;

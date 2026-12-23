@@ -22,6 +22,8 @@ DiscoverFiles (Lambda: retailx-control — lists S3 folder, requires sales.csv, 
   → Unlock → SuccessNotice (SNS email)
 ```
 
+[Direct raw ingestion](docs/architecture.md#direct-raw-ingestion) applies to both modes. Existing installations should pause ingestion, run `.venv/bin/python aws/db/deploy.py --migrate`, then deploy the updated validate job before resuming. The migration checks the direct path in a savepoint and only removes an empty, unused `stage.incoming`. No raw records are backfilled or deleted.
+
 ## Setup & Prerequisites
 
 ```sh

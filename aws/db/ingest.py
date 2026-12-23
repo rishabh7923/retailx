@@ -103,18 +103,27 @@ def prepare_file(item):
     return meta, rows
 
 
-def copy_prepared(meta, rows):
-    if not rows:
-        return
-    data = io.StringIO()
-    writer = csv.writer(data)
-    for n, (line, fields) in enumerate(rows, 1):
-        doc = json.dumps(dict(line=line.rstrip('\r\n'), fields=fields), separators=(',', ':'))
-        writer.writerow([attempt, meta['key'], meta['version'], n, doc])
-    stream = jvm.java.io.ByteArrayInputStream(bytearray(data.getvalue().encode()))
-    copied = db.getCopyAPI().copyIn('COPY stage.incoming FROM STDIN WITH (FORMAT csv)', stream)
-    if copied != meta['rows']:
-        raise ValueError('JDBC COPY count mismatch')
+def write_raw(prepared, batch_doc, attempt, call, chunk_size=2000):
+    """Only send fresh rows. Registration, inserts and validation share one transaction."""
+    descriptor = json.dumps(batch_doc)
+    fresh = json.loads(call('select stage.prepare_raw(?::uuid,?::jsonb)', attempt, descriptor))
+    pending = {(f['key'], f['version']): f['file_id'] for f in fresh}
+    for meta, rows in prepared:
+        fid = pending.pop((meta['key'], meta['version']), None)
+        if fid is None:
+            continue
+        if len(rows) != meta['rows']:
+            raise ValueError('Raw file count mismatch')
+        for start in range(0, len(rows), chunk_size):
+            records = [dict(line=line.rstrip('\r\n'), fields=fields)
+                       for line, fields in rows[start:start+chunk_size]]
+            written = call('select stage.append_raw(?::uuid,?::bigint,?::bigint,?::jsonb)',
+                           attempt, str(fid), str(start+1), json.dumps(records, separators=(',', ':')))
+            if int(written) != len(records):
+                raise ValueError('Raw insert count mismatch')
+    if pending:
+        raise ValueError('Missing registered file')
+    return json.loads(call('select stage.load_batch(?::uuid,?::jsonb)', attempt, descriptor))
 
 
 def call(sql, *params):
@@ -150,10 +159,7 @@ try:
     )
     db.commit()
     try:
-        for meta, rows in prepared:
-            copy_prepared(meta, rows)
-        print('RetailX JDBC COPY complete', attempt, flush=True)
-        result = json.loads(call('select stage.load_batch(?::uuid,?::jsonb)', attempt, json.dumps(batch_doc)))
+        result = write_raw(prepared, batch_doc, attempt, call)
         for col in ('rows', 'accepted', 'rejected', 'duplicates'):
             result[col] = sum(f[col] for f in result['files'])
         if (result['raw'] != batch_doc['rows'] or result['rows'] != result['raw']
