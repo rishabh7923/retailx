@@ -1,10 +1,9 @@
-"""Upload RetailX source files and publish their delivery manifest last."""
+"""Upload RetailX source files to S3 raw/source=<name>/date=YYYY-MM-DD/ (no manifest)."""
 import argparse
 import base64
 import csv
 import hashlib
 import io
-import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
@@ -102,8 +101,7 @@ def publish(day, inputs=None):
     with ThreadPoolExecutor(6) as pool:
         files = list(pool.map(upload, paths))
     total = sum(f['rows'] for f in files)
-    manifest = json.dumps(dict(delivery_date=day, rows=total, files=files), indent=2).encode()
-    print(put(f'manifests/date={day}/manifest.json', manifest), total)
+    print(f'Uploaded/verified {len(files)} files ({total} rows) for date={day}')
 
 
 if __name__ == '__main__':
