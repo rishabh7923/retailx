@@ -1,0 +1,96 @@
+{
+  "glue_run": "jr_e8b684c18dd0da5599e616778d357f6cfaa4de9f66793050c03f07f1c2a8dcf0",
+  "seconds": 158,
+  "commits": [
+    {
+      "dates": 31,
+      "sales": 299056,
+      "run_id": 1,
+      "stores": 30,
+      "changes": [
+        1380,
+        0,
+        299056,
+        50000,
+        20000
+      ],
+      "example": [
+        {
+          "sales": 124,
+          "category": "Electronics",
+          "valid_to": "2026-10-16",
+          "list_price": 4147.86,
+          "product_id": "P00387",
+          "valid_from": "-infinity",
+          "product_key": 449
+        },
+        {
+          "sales": 137,
+          "category": "Personal Care",
+          "valid_to": "infinity",
+          "list_price": 4182.06,
+          "product_id": "P00387",
+          "valid_from": "2026-10-16",
+          "product_key": 450
+        }
+      ],
+      "activity": 20000,
+      "channels": 3,
+      "fact_net": "2141355216.98",
+      "payments": 4,
+      "versions": 1380,
+      "customers": 12001,
+      "inventory": 50000,
+      "stage_net": "2141355216.98",
+      "suppliers": 250,
+      "product_keys": "15a00a6216ec1aa7acfe171accc52679",
+      "unknown_sales": 249,
+      "current_products": 1200
+    },
+    {
+      "dates": 31,
+      "sales": 299056,
+      "run_id": 2,
+      "stores": 30,
+      "changes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "example": [
+        {
+          "sales": 124,
+          "category": "Electronics",
+          "valid_to": "2026-10-16",
+          "list_price": 4147.86,
+          "product_id": "P00387",
+          "valid_from": "-infinity",
+          "product_key": 449
+        },
+        {
+          "sales": 137,
+          "category": "Personal Care",
+          "valid_to": "infinity",
+          "list_price": 4182.06,
+          "product_id": "P00387",
+          "valid_from": "2026-10-16",
+          "product_key": 450
+        }
+      ],
+      "activity": 20000,
+      "channels": 3,
+      "fact_net": "2141355216.98",
+      "payments": 4,
+      "versions": 1380,
+      "customers": 12001,
+      "inventory": 50000,
+      "stage_net": "2141355216.98",
+      "suppliers": 250,
+      "product_keys": "15a00a6216ec1aa7acfe171accc52679",
+      "unknown_sales": 249,
+      "current_products": 1200
+    }
+  ]
+}

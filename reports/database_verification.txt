@@ -1,0 +1,9 @@
+PASS Private encrypted PostgreSQL 17.12
+PASS RDS managed password active
+PASS Two subnet availability zones
+PASS Only Glue SG on TCP 5432
+PASS Job policy limited to loader secret
+PASS Glue jr_c40814052e752d6e4242852d8eeb3e622f49bba83a1e6c35dc992e399a545398
+PASS JDBC test logged
+RetailX schema commit: 14 tables in six schemas
+RetailX JDBC verified: TLSv1.3 loader insert, read, rollback and privilege checks passed

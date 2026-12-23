@@ -1,0 +1,26 @@
+{
+  "net": "2141355216.98",
+  "raw": 384160,
+  "sales": 299056,
+  "replay": true,
+  "attempt": "2285dcbc-4cc0-483b-b37f-8408bf6f2512",
+  "reasons": {
+    "INVALID_NET": 200,
+    "INVALID_PRICE": 200,
+    "CONFLICTING_KEY": 7,
+    "EXACT_DUPLICATE": 493,
+    "UNKNOWN_PRODUCT": 200,
+    "INVALID_DISCOUNT": 200,
+    "INVALID_QUANTITY": 200,
+    "INVALID_TIMESTAMP": 150
+  },
+  "unique_sales": 299056,
+  "unknown_customers": 249,
+  "rows": 384160,
+  "accepted": 382716,
+  "rejected": 944,
+  "duplicates": 500,
+  "manifest_version": "WVQ8Ei1AydMqG54nHK35H_22K5Q7wLwK",
+  "initial_attempt": "117f8cba-12ce-4653-8bd6-304d282bc9ea",
+  "local_sales_match": true
+}

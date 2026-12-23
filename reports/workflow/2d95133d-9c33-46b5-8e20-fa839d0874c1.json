@@ -1,0 +1,69 @@
+{
+  "execution": "arn:aws:states:ap-southeast-2:730986603226:execution:retailx-daily:2d95133d-9c33-46b5-8e20-fa839d0874c1",
+  "status": "SUCCEEDED",
+  "states": [
+    "DiscoverFiles",
+    "ActivityPresent",
+    "IncrementalLoad",
+    "Warehouse",
+    "Export",
+    "VerifyAndPublish",
+    "Unlock",
+    "SuccessNotice",
+    "Complete"
+  ],
+  "cloudwatch_events": 44,
+  "start": "2026-12-23T23:19:53.337000+05:30",
+  "stop": "2026-12-23T23:25:00.661000+05:30",
+  "jobs": {
+    "retailx-validate": {
+      "id": "jr_3f3caced11f313cf182f72d0942bd4ec1df76ef3fa18ac271f257149f047e463",
+      "state": "SUCCEEDED",
+      "seconds": 76
+    },
+    "retailx-warehouse": {
+      "id": "jr_bd4a2c56dea6fb3df4c409fc45607d4bcb00565ff00bede233c491f9687720a4",
+      "state": "SUCCEEDED",
+      "seconds": 39
+    },
+    "retailx-export": {
+      "id": "jr_4c28ea3557c8b4e173de62ba9de83fd1810da9c197be7333d5b87eb89403a12b",
+      "state": "SUCCEEDED",
+      "seconds": 89
+    }
+  },
+  "output": {
+    "delivery": "2026-12-24",
+    "batch": {
+      "delivery": "2026-12-24",
+      "batch_key": "workflow/runs/2026-12-24-76e0c798f9c3d908.json",
+      "batch_version": "c2dadb8aaf5898b5f7655d253721c659fedfbdbbebcf053821cabd8aa2db5f33",
+      "snapshot": "4f6bfa0906874424",
+      "file_count": 1,
+      "has_activity": false,
+      "activity_key": "",
+      "activity_version": ""
+    },
+    "publication": {
+      "database": "retailx_curated",
+      "control": {
+        "run_id": 6,
+        "net": "2141368745.58",
+        "sales": "299060",
+        "inventory": "50000",
+        "activity": "20000"
+      },
+      "checks": 1,
+      "business_queries_executed": false,
+      "pruned_old_versions": 17
+    }
+  },
+  "athena": {
+    "control": {
+      "id": "48644e5b-f42e-4373-82ca-9a2ddc899e05",
+      "rows": 1,
+      "bytes": 711907
+    }
+  },
+  "sns_publish": "SUCCEEDED"
+}

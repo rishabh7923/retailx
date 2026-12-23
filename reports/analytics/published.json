@@ -1,0 +1,241 @@
+{
+  "snapshot": "a1bccf0d5fb14c14",
+  "control": {
+    "run_id": 2,
+    "net": "2141355216.98",
+    "sales": "299056",
+    "inventory": "50000",
+    "activity": "20000"
+  },
+  "tables": {
+    "sales": {
+      "columns": [
+        {
+          "Name": "transaction_id",
+          "Type": "string"
+        },
+        {
+          "Name": "sale_date",
+          "Type": "date"
+        },
+        {
+          "Name": "year_no",
+          "Type": "bigint"
+        },
+        {
+          "Name": "month_no",
+          "Type": "bigint"
+        },
+        {
+          "Name": "quarter_no",
+          "Type": "bigint"
+        },
+        {
+          "Name": "store_id",
+          "Type": "string"
+        },
+        {
+          "Name": "store_city",
+          "Type": "string"
+        },
+        {
+          "Name": "customer_key",
+          "Type": "bigint"
+        },
+        {
+          "Name": "customer_city",
+          "Type": "string"
+        },
+        {
+          "Name": "product_id",
+          "Type": "string"
+        },
+        {
+          "Name": "category",
+          "Type": "string"
+        },
+        {
+          "Name": "quantity",
+          "Type": "bigint"
+        },
+        {
+          "Name": "net_amount",
+          "Type": "decimal(20,2)"
+        },
+        {
+          "Name": "channel",
+          "Type": "string"
+        },
+        {
+          "Name": "payment_method",
+          "Type": "string"
+        }
+      ],
+      "rows": 299056
+    },
+    "inventory": {
+      "columns": [
+        {
+          "Name": "movement_id",
+          "Type": "string"
+        },
+        {
+          "Name": "movement_date",
+          "Type": "date"
+        },
+        {
+          "Name": "store_id",
+          "Type": "string"
+        },
+        {
+          "Name": "product_id",
+          "Type": "string"
+        },
+        {
+          "Name": "movement_type",
+          "Type": "string"
+        },
+        {
+          "Name": "quantity_delta",
+          "Type": "bigint"
+        }
+      ],
+      "rows": 50000
+    },
+    "activity": {
+      "columns": [
+        {
+          "Name": "event_id",
+          "Type": "string"
+        },
+        {
+          "Name": "event_date",
+          "Type": "date"
+        },
+        {
+          "Name": "customer_key",
+          "Type": "bigint"
+        },
+        {
+          "Name": "event_type",
+          "Type": "string"
+        },
+        {
+          "Name": "device_type",
+          "Type": "string"
+        },
+        {
+          "Name": "device_os",
+          "Type": "string"
+        },
+        {
+          "Name": "campaign",
+          "Type": "string"
+        },
+        {
+          "Name": "source",
+          "Type": "string"
+        }
+      ],
+      "rows": 20000
+    },
+    "store_calendar": {
+      "columns": [
+        {
+          "Name": "calendar_date",
+          "Type": "date"
+        },
+        {
+          "Name": "year_no",
+          "Type": "bigint"
+        },
+        {
+          "Name": "month_no",
+          "Type": "bigint"
+        },
+        {
+          "Name": "store_id",
+          "Type": "string"
+        },
+        {
+          "Name": "coverage",
+          "Type": "string"
+        }
+      ],
+      "rows": 930
+    }
+  },
+  "reports": {
+    "01_city_month": 6,
+    "02_store_products": 90,
+    "03_daily_trend": 31,
+    "04_above_city_average": 5665,
+    "05_repeat_buyers": 12000,
+    "06_quarter_rollup": 9,
+    "07_category_city": 6,
+    "08_store_gaps": 30,
+    "09_inventory": 27061,
+    "10_second_product": 1
+  },
+  "before_ms": 1418.929,
+  "after_ms": 406.962,
+  "athena": {
+    "01_city_month": {
+      "id": "2e1436d9-316e-4c5d-9d9a-6fb276a4a53a",
+      "rows": 6,
+      "bytes": 824969
+    },
+    "02_store_products": {
+      "id": "9ffc7ead-e1be-4bf0-b5b1-4cf629cf1ada",
+      "rows": 90,
+      "bytes": 1316529
+    },
+    "03_daily_trend": {
+      "id": "7665d939-e6ab-4bda-9c8c-ffa9c63cce76",
+      "rows": 31,
+      "bytes": 900314
+    },
+    "04_above_city_average": {
+      "id": "e0c99df2-4fe3-4996-994e-111733b7f20d",
+      "rows": 5665,
+      "bytes": 1445090
+    },
+    "05_repeat_buyers": {
+      "id": "fc813513-6477-40d4-a889-7c42d2a76460",
+      "rows": 12000,
+      "bytes": 1332200
+    },
+    "06_quarter_rollup": {
+      "id": "d32b3650-69ab-4b96-b829-4f0071045c16",
+      "rows": 9,
+      "bytes": 824969
+    },
+    "07_category_city": {
+      "id": "a6e1f2c0-a590-485b-ad54-b3ac07726b58",
+      "rows": 6,
+      "bytes": 937662
+    },
+    "08_store_gaps": {
+      "id": "1627bea4-4cbf-42bb-9b49-bd777d4ae617",
+      "rows": 30,
+      "bytes": 376183
+    },
+    "09_inventory": {
+      "id": "aa8b80dd-83ca-4c72-8ea0-4de711644b0a",
+      "rows": 27061,
+      "bytes": 149812
+    },
+    "10_second_product": {
+      "id": "b0d7ea78-f6fd-49e2-94e5-874f3a97a53b",
+      "rows": 1,
+      "bytes": 1128829
+    },
+    "control": {
+      "id": "b4123166-585b-454e-a4e9-f96e255cb906",
+      "rows": 1,
+      "bytes": 711887
+    }
+  },
+  "database": "retailx_a1bccf0d5fb14c14",
+  "workgroup": "retailx-analytics"
+}

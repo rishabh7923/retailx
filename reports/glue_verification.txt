@@ -1,0 +1,7 @@
+{'files': 38, 'rows': 384160, 'unexpected_schema': [], 'malformed_json': 0, 'sales_rows': 300500, 'sales_issues': {'Exact replay': 493, 'Additional distinct payload for a key': 7, 'Invalid date': 150, 'Blank customer': 250, 'Nonpositive units': 200, 'Negative price': 200, 'Discount outside 0–1': 200, 'Gross mismatch': 400, 'Net mismatch': 200, 'Unknown store': 0, 'Unknown product': 200, 'Unknown customer': 0}, 'sales_missing_values': {'transaction_id': 0, 'transaction_ts': 0, 'store_id': 0, 'customer_id': 250, 'product_id': 0, 'quantity': 0, 'unit_price': 0, 'discount_pct': 0, 'payment_method': 0, 'channel': 0, 'gross_amount': 0, 'net_amount': 0}, 'invalid_types': 150, 'manifest_version': 'WVQ8Ei1AydMqG54nHK35H_22K5Q7wLwK'} {'input': 20000, 'processed': 20000, 'quarantine': 0, 'manifest_version': 'WVQ8Ei1AydMqG54nHK35H_22K5Q7wLwK'}
+processed/customer_activity/date=2026-12-23/part-00000-8004328a-78ac-4769-99d2-337d6b83cb8d-c000.snappy.parquet aws:kms
+quarantine/customer_activity/date=2026-12-23/part-00000-961b23a7-6b4a-43a6-89b0-a0c2fa9a738f-c000.snappy.parquet aws:kms
+retailx-data-profiling SUCCEEDED jr_7ffff710ccf75a0ae74a4fb4e8de9800325299f7e6911520e3447cff2e3c1e34 20
+CloudWatch records: 1
+retailx-customer-activity-transform SUCCEEDED jr_9eb21008a0a0d296456bac61ea690be956a2406355543c4aee4c9c023da6ccec 78
+CloudWatch records: 1

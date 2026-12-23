@@ -1,0 +1,228 @@
+{
+  "StartAt": "DiscoverFiles",
+  "TimeoutSeconds": 7200,
+  "States": {
+    "DiscoverFiles": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:ap-southeast-2:730986603226:function:retailx-control",
+      "Parameters": {
+        "action": "prepare",
+        "owner.$": "$$.Execution.Id",
+        "input.$": "$"
+      },
+      "ResultPath": "$.batch",
+      "Next": "ActivityPresent",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailureNotice"
+        }
+      ]
+    },
+    "ActivityPresent": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.batch.has_activity",
+          "BooleanEquals": true,
+          "Next": "FlattenActivity"
+        }
+      ],
+      "Default": "LoadDatabase"
+    },
+    "FlattenActivity": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "retailx-customer-activity-transform",
+        "Arguments": {
+          "--delivery.$": "$.batch.delivery",
+          "--activity_key.$": "$.batch.activity_key",
+          "--activity_version.$": "$.batch.activity_version"
+        }
+      },
+      "ResultPath": null,
+      "Next": "LoadDatabase",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "UnlockFailedRun"
+        }
+      ]
+    },
+    "LoadDatabase": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "retailx-validate",
+        "Arguments": {
+          "--delivery.$": "$.batch.delivery",
+          "--batch_key.$": "$.batch.batch_key"
+        }
+      },
+      "ResultPath": null,
+      "Next": "Warehouse",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "UnlockFailedRun"
+        }
+      ]
+    },
+    "Warehouse": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "retailx-warehouse",
+        "Arguments": {}
+      },
+      "ResultPath": null,
+      "Next": "Export",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "UnlockFailedRun"
+        }
+      ]
+    },
+    "Export": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "retailx-export",
+        "Arguments": {
+          "--snapshot.$": "$.batch.snapshot"
+        }
+      },
+      "ResultPath": null,
+      "Next": "VerifyAndPublish",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "UnlockFailedRun"
+        }
+      ]
+    },
+    "VerifyAndPublish": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:ap-southeast-2:730986603226:function:retailx-control",
+      "Parameters": {
+        "action": "publish",
+        "owner.$": "$$.Execution.Id",
+        "snapshot.$": "$.batch.snapshot"
+      },
+      "ResultPath": "$.publication",
+      "Next": "Unlock",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "UnlockFailedRun"
+        }
+      ]
+    },
+    "Unlock": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:ap-southeast-2:730986603226:function:retailx-control",
+      "Parameters": {
+        "action": "release",
+        "owner.$": "$$.Execution.Id"
+      },
+      "ResultPath": null,
+      "Next": "SuccessNotice",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailureNotice"
+        }
+      ]
+    },
+    "UnlockFailedRun": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:ap-southeast-2:730986603226:function:retailx-control",
+      "Parameters": {
+        "action": "release",
+        "owner.$": "$$.Execution.Id"
+      },
+      "ResultPath": null,
+      "Next": "FailureNotice",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailureNotice"
+        }
+      ]
+    },
+    "SuccessNotice": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:ap-southeast-2:730986603226:retailx-pipeline-status",
+        "Subject": "RetailX pipeline SUCCEEDED",
+        "Message.$": "States.Format('RetailX pipeline SUCCEEDED | Mode: {} | Execution: {} | Delivery: {} | Database: {} | Sales rows: {} | Net revenue: {} | Business queries skipped in Lambda; run manually in Athena.', $.batch.mode, $$.Execution.Id, $.batch.delivery, $.publication.database, $.publication.control.sales, $.publication.control.net)"
+      },
+      "Next": "Complete",
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "Complete"
+        }
+      ]
+    },
+    "FailureNotice": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:ap-southeast-2:730986603226:retailx-pipeline-status",
+        "Subject": "RetailX pipeline FAILED",
+        "Message.$": "States.Format('RetailX pipeline FAILED | Execution: {} | Input: {} | Error: {} | Inspect Step Functions execution history for full details.', $$.Execution.Id, States.JsonToString($$.Execution.Input), States.JsonToString($.error))"
+      },
+      "Next": "Failed",
+      "ResultPath": null,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "Failed"
+        }
+      ]
+    },
+    "Complete": {
+      "Type": "Succeed"
+    },
+    "Failed": {
+      "Type": "Fail",
+      "Error": "RetailXBatchFailed",
+      "Cause": "Inspect execution history for the failing state"
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:730986603226:log-group:/aws/lambda/retailx-control:*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:ListBucket",
+        "s3:ListBucketVersions"
+      ],
+      "Resource": "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/workflow/lease.json",
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/workflow/runs/*",
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/curated/*",
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/athena/results/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/workflow/lease.json",
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/workflow/runs/*",
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/curated/published.json",
+        "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/athena/results/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::retailx-landing-730986603226-ap-southeast-2/curated/snapshot=*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "glue:CreateDatabase",
+        "glue:GetDatabase",
+        "glue:CreateTable",
+        "glue:GetTable",
+        "glue:UpdateTable",
+        "glue:DeleteTable",
+        "glue:GetPartitions"
+      ],
+      "Resource": [
+        "arn:aws:glue:ap-southeast-2:730986603226:catalog",
+        "arn:aws:glue:ap-southeast-2:730986603226:database/retailx_curated",
+        "arn:aws:glue:ap-southeast-2:730986603226:table/retailx_curated/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetWorkGroup"
+      ],
+      "Resource": "arn:aws:athena:ap-southeast-2:730986603226:workgroup/retailx-analytics"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeKey",
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "arn:aws:kms:ap-southeast-2:730986603226:key/ece8c596-54fd-4484-834f-213b5cbcdf7a"
+    }
+  ]
+}
